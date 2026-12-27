@@ -12,7 +12,8 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:cov": "vitest run --coverage",
-		"ts": "node -r esbuild-register"
+		"ts": "node -r esbuild-register",
+		"prepare": "[ \"$CI\" = \"true\" ] || ! command -v git >/dev/null 2>&1 || ! git rev-parse --git-dir >/dev/null 2>&1 || git config core.hooksPath .githooks"
 	},
 	"dependencies": {
 		"@astrojs/check": "^0.9.4",

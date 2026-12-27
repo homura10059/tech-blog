@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${CI:-}" == "true" || "${CI:-}" == "1" ]]; then
+	echo "[pre-push verify] Skipped because CI=${CI}."
+	exit 0
+fi
+
+if [[ "${SKIP_VERIFY_HOOK:-0}" == "1" ]]; then
+	echo "[pre-push verify] Skipped because SKIP_VERIFY_HOOK=1."
+	exit 0
+fi
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+VERIFY_SCRIPT="${REPO_ROOT}/.agents/skills/verify/scripts/verify-blog.sh"
+
+if [[ ! -x "$VERIFY_SCRIPT" ]]; then
+	echo "[pre-push verify] Missing executable ${VERIFY_SCRIPT}. Bypass once with SKIP_VERIFY_HOOK=1 git push." >&2
+	exit 1
+fi
+
+if [[ ! -d "${REPO_ROOT}/node_modules" ]]; then
+	echo "[pre-push verify] node_modules is missing. Run 'pnpm install --frozen-lockfile' or bypass once with SKIP_VERIFY_HOOK=1 git push." >&2
+	exit 1
+fi
+
+ORCA_BIN="${ORCA_CLI_COMMAND:-orca}"
+if ! command -v "$ORCA_BIN" >/dev/null 2>&1; then
+	if [[ -z "${ORCA_CLI_COMMAND:-}" && -x "/Applications/Orca.app/Contents/Resources/bin/orca" ]]; then
+		ORCA_BIN="/Applications/Orca.app/Contents/Resources/bin/orca"
+		export ORCA_CLI_COMMAND="$ORCA_BIN"
+	else
+		echo "[pre-push verify] Orca CLI not found. Open Orca or set ORCA_CLI_COMMAND, or bypass once with SKIP_VERIFY_HOOK=1 git push." >&2
+		exit 1
+	fi
+fi
+
+if ! "$ORCA_BIN" browser tab list --json >/dev/null 2>&1; then
+	echo "[pre-push verify] Orca browser runtime is unreachable. Start Orca or bypass once with SKIP_VERIFY_HOOK=1 git push." >&2
+	exit 1
+fi
+
+has_microcms_env() {
+	[[ -n "${MICRO_CMS_API_KEY:-}" ]] && return 0
+	[[ -n "${TECH_BLOG_ENV_FILE:-}" && -r "${TECH_BLOG_ENV_FILE}" ]] && return 0
+	[[ -r "${REPO_ROOT}/.env.local" ]] && return 0
+	local common_git_dir primary_root
+	common_git_dir="$(git -C "$REPO_ROOT" rev-parse --git-common-dir)"
+	if [[ "$common_git_dir" != /* ]]; then
+		common_git_dir="$(cd "$REPO_ROOT/$common_git_dir" && pwd)"
+	fi
+	primary_root="$(dirname "$common_git_dir")"
+	[[ -r "${primary_root}/.env.local" ]] && return 0
+	return 1
+}
+
+if ! has_microcms_env; then
+	echo "[pre-push verify] MICRO_CMS_API_KEY not found in env or .env.local. Set MICRO_CMS_API_KEY or TECH_BLOG_ENV_FILE, or bypass once with SKIP_VERIFY_HOOK=1 git push." >&2
+	exit 1
+fi
+
+PORT="$(node -e '
+	const net = require("net");
+	const srv = net.createServer();
+	srv.listen(0, "127.0.0.1", () => {
+		const { port } = srv.address();
+		srv.close(() => process.stdout.write(String(port)));
+	});
+')"
+
+RUN_ID="pre-push-$$-$(date +%s)"
+PROOF_DIR="/tmp/tech-blog-verify-proof/${RUN_ID}"
+
+ASTRO_TYPES_WAS_CLEAN=0
+if git -C "$REPO_ROOT" diff --quiet -- .astro/types.d.ts 2>/dev/null; then
+	ASTRO_TYPES_WAS_CLEAN=1
+fi
+ASTRO_DATA_EXISTED=0
+[[ -e "${REPO_ROOT}/.astro/data-store.json" ]] && ASTRO_DATA_EXISTED=1
+ASTRO_SETTINGS_EXISTED=0
+[[ -e "${REPO_ROOT}/.astro/settings.json" ]] && ASTRO_SETTINGS_EXISTED=1
+
+cleanup() {
+	local exit_code=$?
+	"$VERIFY_SCRIPT" cleanup --run-id "$RUN_ID" >/dev/null 2>&1 || true
+	if [[ "$ASTRO_TYPES_WAS_CLEAN" -eq 1 ]]; then
+		git -C "$REPO_ROOT" checkout -- .astro/types.d.ts >/dev/null 2>&1 || true
+	fi
+	if [[ "$ASTRO_DATA_EXISTED" -eq 0 ]]; then
+		rm -f "${REPO_ROOT}/.astro/data-store.json"
+	fi
+	if [[ "$ASTRO_SETTINGS_EXISTED" -eq 0 ]]; then
+		rm -f "${REPO_ROOT}/.astro/settings.json"
+	fi
+	if [[ "$exit_code" -ne 0 ]]; then
+		echo "[pre-push verify] Failed. Inspect proof files in ${PROOF_DIR}, or bypass once with SKIP_VERIFY_HOOK=1 git push." >&2
+	fi
+	exit "$exit_code"
+}
+trap cleanup EXIT INT TERM
+
+echo "[pre-push verify] Running visual smoke check (run_id=${RUN_ID}, port=${PORT}, proof_dir=${PROOF_DIR})..."
+"$VERIFY_SCRIPT" launch --run-id "$RUN_ID" --port "$PORT" --mode dev --proof-dir "$PROOF_DIR"
+"$VERIFY_SCRIPT" doctor --run-id "$RUN_ID"
+"$VERIFY_SCRIPT" open --run-id "$RUN_ID" --path /
+
+ROUTES_JSON="$("$VERIFY_SCRIPT" discover-routes --run-id "$RUN_ID")"
+LATEST_POST="$(printf '%s' "$ROUTES_JSON" | node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); process.stdout.write(d.latestPost || "");')"
+
+"$VERIFY_SCRIPT" audit --run-id "$RUN_ID" --path / --name home --viewport desktop --check-links --max-links 10
+"$VERIFY_SCRIPT" audit --run-id "$RUN_ID" --path / --name home --viewport mobile
+
+if [[ -n "$LATEST_POST" ]]; then
+	"$VERIFY_SCRIPT" audit --run-id "$RUN_ID" --path "$LATEST_POST" --name latest-post --viewport desktop --check-links
+	"$VERIFY_SCRIPT" audit --run-id "$RUN_ID" --path "$LATEST_POST" --name latest-post --viewport mobile
+fi
+
+echo "[pre-push verify] Passed. Proof saved to ${PROOF_DIR}."
