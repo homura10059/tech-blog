@@ -12,7 +12,8 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:cov": "vitest run --coverage",
-		"ts": "node -r esbuild-register"
+		"ts": "node -r esbuild-register",
+		"prepare": "node -e \"const on = v => Boolean(v) && v !== '0' && v !== 'false'; if (on(process.env.CI) || on(process.env.WORKERS_CI) || on(process.env.CF_PAGES)) process.exit(0); const { spawnSync } = require('child_process'); if (spawnSync('git', ['rev-parse', '--git-dir'], { stdio: 'ignore' }).status === 0) spawnSync('git', ['config', 'core.hooksPath', '.githooks'], { stdio: 'ignore' });\""
 	},
 	"dependencies": {
 		"@astrojs/check": "^0.9.4",
