@@ -8,7 +8,7 @@ import SectionTitle from '../../components/server/headless/Heading/section-title
 ---
 
 <Layout title="Privacy Policy">
-  <Header client:load />
+  <Header currentPath={Astro.url.pathname} client:load />
   <Container>
     <div class="mx-auto mt-4 max-w-2xl">
       <PageTitle>プライバシーポリシー</PageTitle>

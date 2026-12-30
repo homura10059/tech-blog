@@ -11,8 +11,9 @@ import NavLinks from './nav-links'
 
 type Props = {
   hidden?: boolean
+  currentPath?: string
 }
-const Header = ({ hidden }: Props) => {
+const Header = ({ hidden, currentPath }: Props) => {
   return (
     <Disclosure
       as="nav"
@@ -42,7 +43,7 @@ const Header = ({ hidden }: Props) => {
                     <Logo width={36} height={36} />
                   </a>
                 </div>
-                <NavLinks />
+                <NavLinks currentPath={currentPath} />
               </div>
               {/* Right menu*/}
               <div className="absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0">
@@ -85,7 +86,7 @@ const Header = ({ hidden }: Props) => {
             </div>
           </div>
 
-          <HamburgerMenu />
+          <HamburgerMenu currentPath={currentPath} />
         </>
       )}
     </Disclosure>
