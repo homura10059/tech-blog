@@ -29,7 +29,7 @@ Preconditions:
 
 ## Gotchas
 
-- The logo, main visual, and post cover images load from `i.imgur.com`. Requests from `127.0.0.1` can fail on external CDN checks, and the base `Logo` component appends `m.webp` to a `.png` URL (`H2X0iCp.pngm.webp`). Separate external CDN failures from broken local assets.
+- The logo, main visual, and post cover images load from `i.imgur.com` as WebP thumbnails without sending a `Referer` header so local `127.0.0.1` runs succeed. Separate any transient third-party CDN or network failure from broken local assets.
 - `MainVisual` occupies `h-screen`, so the `Latest Post` and `More Posts` sections appear below the fold. Pass `--full-page` when you need visual proof of the entire home page.
 - `/` renders over 170 post links. `audit --check-links` checks all non-post links plus the newest post links up to `--max-links` (default `25`) to keep `astro dev` runs fast. Pass `--max-links 0` to probe every link.
 - `extraBelowFooter` catches regressions where extra empty space renders below `<footer>`. Investigate any non-zero value.
