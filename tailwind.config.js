@@ -2,7 +2,13 @@ const defaultTheme = require('tailwindcss/defaultTheme')
 
 /** @type {import('@types/tailwindcss/tailwind-config').TailwindConfig} */
 module.exports = {
-  content: ['./src/components/**/*.tsx', './src/pages/**/*.astro', './src/layouts/**/*.astro'],
+  content: [
+    './src/components/**/*.tsx',
+    './src/components/**/*.astro',
+    './src/pages/**/*.astro',
+    './src/layouts/**/*.astro',
+    './src/lib/markdownToStaticHtml.ts'
+  ],
   theme: {
     extend: {
       colors: {
