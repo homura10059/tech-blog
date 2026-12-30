@@ -13,6 +13,7 @@ const MainVisual = () => {
           alt={BLOG_TITLE}
           style={{ objectFit: 'cover', width: '100%', height: '100%' }}
           loading="eager"
+          referrerPolicy="no-referrer"
         />
       </figure>
       <div className="absolute inset-0 grid place-content-center">

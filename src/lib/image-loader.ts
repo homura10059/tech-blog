@@ -2,8 +2,16 @@
  * Returns the appropriate Imgur CDN URL for the given source and viewport width.
  */
 export const getImgurUrl = (src: string, width: number): string => {
-  if (!src.includes('https://i.imgur.com')) return src
-  if (width >= 1024) return `${src}h.webp`
-  if (width >= 640) return `${src}l.webp`
-  return `${src}m.webp`
+  let url: URL
+  try {
+    url = new URL(src)
+  } catch {
+    return src
+  }
+  if (url.hostname !== 'i.imgur.com') return src
+  const basePath = url.pathname.replace(/\.[^/.]+$/, '')
+  if (!basePath || basePath === '/') return src
+  const suffix = width >= 1024 ? 'h' : width >= 640 ? 'l' : 'm'
+  url.pathname = `${basePath}${suffix}.webp`
+  return url.toString()
 }
