@@ -26,6 +26,7 @@ const CoverImage = ({ title, src, slug, isHero }: Props) => {
         alt={title}
         style={{ objectFit: 'cover', width: '100%', height: '100%' }}
         loading={isHero ? 'eager' : 'lazy'}
+        referrerPolicy="no-referrer"
       />
     </figure>
   )

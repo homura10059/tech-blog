@@ -7,7 +7,7 @@ import PageTitle from '../../components/server/headless/Heading/page-title.astro
 ---
 
 <Layout title="Disclaimer">
-  <Header client:load />
+  <Header currentPath={Astro.url.pathname} client:load />
   <Container>
     <div class="mx-auto mt-4 max-w-2xl">
       <PageTitle>免責事項</PageTitle>

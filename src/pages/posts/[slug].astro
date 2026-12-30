@@ -19,7 +19,7 @@ const processedPost = { ...post, content: processedContent }
 ---
 
 <Layout title={post.title} description={post.excerpt} ogImage={post.ogImage.url}>
-  <Header client:load />
+  <Header currentPath={Astro.url.pathname} client:load />
   <PostBySlug post={processedPost} />
   <Footer />
 </Layout>

@@ -1,6 +1,7 @@
 import type { PostData } from '../../../../domain/posts'
 
 export const mockedPost: PostData = {
+  id: 'post-id',
   slug: 'slug',
   title: 'title',
   date: '2022-07-01',
@@ -44,8 +45,9 @@ const images = [
   'https://i.imgur.com/T9IDTSe.webp',
   'https://i.imgur.com/sUGwLjX.webp'
 ]
-export const mockedPosts = images.map(image => ({
+export const mockedPosts = images.map((image, index) => ({
   ...mockedPost,
+  id: `post-${index}`,
   coverImage: {
     url: image
   }

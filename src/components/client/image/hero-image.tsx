@@ -24,6 +24,7 @@ const HeroImage = ({ title, coverImage, date, description }: Props) => {
           alt={title}
           style={{ objectFit: 'cover', width: '100%', height: '100%' }}
           loading="eager"
+          referrerPolicy="no-referrer"
         />
       </figure>
       <div className="absolute inset-0 flex items-center bg-black/40 p-1 md:p-6">

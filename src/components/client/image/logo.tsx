@@ -17,6 +17,7 @@ const Logo = ({ width = 100, height = 100 }: Props) => {
       height={height}
       className={'rounded-full'}
       loading="eager"
+      referrerPolicy="no-referrer"
     />
   )
 }

@@ -9,10 +9,11 @@ import {
 
 export const getPostSlugs = async (): Promise<string[]> => {
   const allPosts = await getAllPostData()
-  return allPosts.map(post => post.slug)
+  return Array.from(new Set(allPosts.map(post => post.slug)))
 }
 
 export type PostData = {
+  id: string
   slug: string
   title: string
   date: string
@@ -59,6 +60,7 @@ const intoSeries = (
 export const intoPostData = async (
   post: MicroCmsTypedListContent<Post>
 ): Promise<PostData> => ({
+  id: post.id,
   slug: post.slug,
   title: post.title,
   date: post.publishedAt ?? '',

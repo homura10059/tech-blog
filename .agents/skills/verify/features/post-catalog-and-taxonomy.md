@@ -34,4 +34,4 @@ Preconditions:
 - Tag and series URLs use MicroCMS content IDs (`hash`), not human-readable names. Always pull them from `discover-routes` instead of guessing slugs.
 - `/tags` and `/series` are not top-level links in `NAVIGATIONS`. Users reach them from post metadata links or direct URLs.
 - Each `PostCard` on `/posts` renders its title in an `h1` element inside the card overlay, so `document.querySelector("h1")` still resolves to `All Posts` at the top of the page, while multiple `h1` elements exist in the accessibility tree.
-- At the current base revision, `/posts` emits two React console errors during hydration (`NavLinks` className mismatch on non-root paths and a duplicate post slug key `2024-01-08-1` in `PostCards`). `audit` reports these failures truthfully rather than suppressing them.
+- `/posts` must pass `audit` with zero React hydration or duplicate-key console errors; `audit` reports any console error truthfully rather than suppressing it.

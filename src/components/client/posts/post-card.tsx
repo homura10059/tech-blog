@@ -20,6 +20,7 @@ const PostCard = ({ title, coverImage, date, slug, tags }: PostData) => {
             src={imgSrc}
             alt={title}
             style={{ objectFit: 'cover', width: '100%', height: '100%' }}
+            referrerPolicy="no-referrer"
           />
         </figure>
         <div className="absolute inset-0 flex flex-col bg-black/40 p-2">
@@ -51,7 +52,7 @@ const PostCards = ({ posts }: Props) => {
   return (
     <div className="columns-1 p-4 md:columns-2 lg:columns-3 xl:columns-4">
       {posts.map(post => (
-        <PostCard {...post} key={post.slug} />
+        <PostCard {...post} key={post.id} />
       ))}
     </div>
   )

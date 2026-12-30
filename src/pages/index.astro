@@ -15,7 +15,7 @@ const morePosts = allPosts.slice(1)
 ---
 
 <Layout>
-  <Header client:load />
+  <Header currentPath={Astro.url.pathname} client:load />
   <MainVisual client:load />
   {heroPost && (
     <HeroPost

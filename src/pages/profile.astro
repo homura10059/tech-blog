@@ -6,7 +6,7 @@ import ProfilePage from '../components/page/profile'
 ---
 
 <Layout title="Profile">
-  <Header client:load />
+  <Header currentPath={Astro.url.pathname} client:load />
   <ProfilePage client:load />
   <Footer />
 </Layout>
