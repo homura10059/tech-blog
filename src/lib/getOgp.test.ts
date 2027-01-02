@@ -120,3 +120,22 @@ test('Amazon URL uses short URL and image from ASIN', async () => {
     'https://images-na.ssl-images-amazon.com/images/P/B09RQGMYKZ.09.LZZZZZZZ.jpg'
   )
 })
+
+test('writeCache is skipped when persistCache is false and called by default', async () => {
+  const { writeCache } = await import('./cache')
+  vi.mocked(writeCache).mockClear()
+
+  mockFetch(`
+    <html>
+      <head>
+        <meta property="og:title" content="Draft Link" />
+      </head>
+    </html>
+  `)
+
+  await getOgp('https://example.com/draft-link', { persistCache: false })
+  expect(writeCache).not.toHaveBeenCalled()
+
+  await getOgp('https://example.com/published-link')
+  expect(writeCache).toHaveBeenCalledTimes(1)
+})

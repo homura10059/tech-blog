@@ -4,9 +4,9 @@ import Header from '../../components/client/navigation/header'
 import Footer from '../../components/server/layout/footer.astro'
 import PostCards from '../../components/client/posts/post-card'
 import Container from '../../components/server/headless/container.astro'
-import { getAllPostData } from '../../domain/posts'
+import { getAllPostDataWithDrafts } from '../../domain/posts'
 
-const allPosts = await getAllPostData()
+const allPosts = await getAllPostDataWithDrafts()
 ---
 
 <Layout title="All Posts">

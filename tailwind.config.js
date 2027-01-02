@@ -6,6 +6,7 @@ module.exports = {
     './src/components/**/*.tsx',
     './src/components/**/*.astro',
     './src/pages/**/*.astro',
+    './src/preview/**/*.astro',
     './src/layouts/**/*.astro',
     './src/lib/markdownToStaticHtml.ts'
   ],

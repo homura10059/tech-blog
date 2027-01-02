@@ -1,0 +1,179 @@
+---
+import Layout from '../layouts/Layout.astro'
+import Header from '../components/client/navigation/header'
+import Footer from '../components/server/layout/footer.astro'
+import Container from '../components/server/headless/container.astro'
+import PostBySlug from '../components/server/post/post-by-slug.astro'
+import { type PostData, getPostDataByDraftKey } from '../domain/posts'
+import { processHtmlEmbeds } from '../lib/markdownToStaticHtml'
+import { MicroCmsApiError } from '../lib/micro-cms-client'
+
+export const prerender = false
+
+Astro.response.headers.set('Cache-Control', 'no-store')
+
+const contentId = Astro.url.searchParams.get('contentId')?.trim() ?? ''
+const draftKey = Astro.url.searchParams.get('draftKey')?.trim() ?? ''
+
+const missingParams = !contentId || !draftKey
+
+let processedPost: PostData | null = null
+let errorTitle = ''
+let errorMessage = ''
+
+if (missingParams) {
+  Astro.response.status = 400
+} else {
+  try {
+    const post = await getPostDataByDraftKey(contentId, draftKey)
+    const processedContent = await processHtmlEmbeds(post.content, {
+      persistOgpCache: false
+    })
+    processedPost = { ...post, content: processedContent }
+  } catch (error) {
+    const status = error instanceof MicroCmsApiError ? error.status : undefined
+    if (status === 404) {
+      Astro.response.status = 404
+      errorTitle = '下書き記事が見つかりませんでした (404)'
+      errorMessage =
+        '指定された contentId または draftKey に対応する記事が見つかりません。microCMS の編集画面から最新のプレビュー URL を開き直してください。'
+    } else if (status === 401 || status === 403) {
+      Astro.response.status = status
+      errorTitle = `microCMS 認証エラー (${status})`
+      errorMessage =
+        'MICRO_CMS_API_KEY の値または Content API の GET 権限を確認してください。'
+    } else if (status === 400) {
+      Astro.response.status = 400
+      errorTitle = 'リクエストパラメータが無効です (400)'
+      errorMessage =
+        'contentId または draftKey の形式を確認し、microCMS の編集画面からプレビュー URL を開き直してください。'
+    } else if (status === 500) {
+      Astro.response.status = 500
+      errorTitle = 'ローカル環境設定エラー (500)'
+      errorMessage =
+        '.env.local または環境変数に MICRO_CMS_API_KEY が設定されているか確認してください。'
+    } else {
+      Astro.response.status = 502
+      errorTitle = '下書き記事の取得に失敗しました'
+      errorMessage =
+        'microCMS との通信中にエラーが発生しました。時間をおいて再読み込みしてください。'
+    }
+  }
+}
+
+const previewUrlExample =
+  'http://localhost:4321/preview?contentId=<CONTENT_ID>&draftKey=<DRAFT_KEY>'
+const microCmsSettingExample =
+  'http://localhost:4321/preview?contentId={CONTENT_ID}&draftKey={DRAFT_KEY}'
+---
+
+{missingParams ? (
+  <Layout title="下書きプレビュー" noindex>
+    <Header currentPath={Astro.url.pathname} client:load />
+    <Container>
+      <section class="mx-auto max-w-3xl py-16">
+        <div class="mb-6 inline-block rounded bg-amber-400 px-2.5 py-1 text-xs font-bold tracking-wide text-black">
+          LOCAL DRAFT PREVIEW
+        </div>
+        <h1 class="mb-6 text-3xl font-bold leading-tight md:text-4xl">
+          下書きプレビューのパラメータが不足しています
+        </h1>
+        <p class="mb-6 text-base leading-relaxed text-surface/90">
+          このページは <code class="rounded bg-black/30 px-1.5 py-0.5">astro dev</code> 実行中のみ利用できるローカル専用ルートです。
+          URL クエリに <code class="rounded bg-black/30 px-1.5 py-0.5">contentId</code> と{' '}
+          <code class="rounded bg-black/30 px-1.5 py-0.5">draftKey</code> の両方を指定してください。
+        </p>
+
+        <div class="space-y-4 rounded-lg border border-surface/20 bg-black/20 p-5">
+          <div>
+            <h2 class="mb-2 text-sm font-bold uppercase tracking-wide text-amber-300">
+              ローカル URL 例
+            </h2>
+            <pre class="overflow-x-auto rounded bg-black/40 p-3 text-sm"><code>{previewUrlExample}</code></pre>
+          </div>
+
+          <div>
+            <h2 class="mb-2 text-sm font-bold uppercase tracking-wide text-amber-300">
+              microCMS「画面プレビュー」設定例
+            </h2>
+            <p class="mb-2 text-sm text-surface/80">
+              posts API の「API設定 &gt; 画面プレビュー」に以下の URL を登録すると、編集画面からワンクリックで開けます。
+            </p>
+            <pre class="overflow-x-auto rounded bg-black/40 p-3 text-sm"><code>{microCmsSettingExample}</code></pre>
+          </div>
+
+          <div>
+            <h2 class="mb-2 text-sm font-bold uppercase tracking-wide text-amber-300">
+              一覧画面への下書き自動表示（任意）
+            </h2>
+            <p class="text-sm text-surface/80">
+              ローカルの <code class="rounded bg-black/30 px-1 py-0.5">.env.local</code> に{' '}
+              <code class="rounded bg-black/30 px-1 py-0.5">MICRO_CMS_MANAGEMENT_API_KEY</code>{' '}
+              を設定すると、dev 起動時のトップページおよび <code class="rounded bg-black/30 px-1 py-0.5">/posts</code>{' '}
+              にも下書きが <span class="rounded bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-black">DRAFT</span> バッジ付きで表示されます。
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-8 flex flex-wrap gap-4">
+          <a href="/" class="rounded border border-surface/40 px-4 py-2 text-sm hover:bg-surface/10">
+            トップへ戻る
+          </a>
+          <a href="/posts" class="rounded border border-surface/40 px-4 py-2 text-sm hover:bg-surface/10">
+            記事一覧へ戻る
+          </a>
+        </div>
+      </section>
+    </Container>
+    <Footer />
+  </Layout>
+) : processedPost ? (
+  <Layout
+    title={`[DRAFT] ${processedPost.title}`}
+    description={processedPost.excerpt}
+    ogImage={processedPost.ogImage.url || undefined}
+    noindex
+  >
+    <Header currentPath={Astro.url.pathname} client:load />
+    <div class="w-full bg-amber-400 px-4 py-2.5 text-black" role="status">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+        <span>ローカル下書きプレビュー表示中（本番ビルドには含まれません）</span>
+        <div class="flex items-center gap-4">
+          <a href="/" class="underline hover:opacity-80">トップ</a>
+          <a href="/posts" class="underline hover:opacity-80">記事一覧</a>
+        </div>
+      </div>
+    </div>
+    <PostBySlug post={processedPost} />
+    <Footer />
+  </Layout>
+) : (
+  <Layout title="下書きプレビューエラー" noindex>
+    <Header currentPath={Astro.url.pathname} client:load />
+    <Container>
+      <section class="mx-auto max-w-3xl py-16">
+        <div class="mb-6 inline-block rounded bg-amber-400 px-2.5 py-1 text-xs font-bold tracking-wide text-black">
+          LOCAL DRAFT PREVIEW
+        </div>
+        <h1 class="mb-4 text-3xl font-bold leading-tight md:text-4xl">
+          {errorTitle}
+        </h1>
+        <p class="mb-8 text-base leading-relaxed text-surface/90">
+          {errorMessage}
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a href="/preview" class="rounded border border-surface/40 px-4 py-2 text-sm hover:bg-surface/10">
+            使い方を見る
+          </a>
+          <a href="/" class="rounded border border-surface/40 px-4 py-2 text-sm hover:bg-surface/10">
+            トップへ戻る
+          </a>
+          <a href="/posts" class="rounded border border-surface/40 px-4 py-2 text-sm hover:bg-surface/10">
+            記事一覧へ戻る
+          </a>
+        </div>
+      </section>
+    </Container>
+    <Footer />
+  </Layout>
+)}

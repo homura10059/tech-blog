@@ -8,9 +8,16 @@ interface Props {
     aspectRatio?: string
   }
   date: string
+  isDraft?: boolean
 }
-const { title, coverImage, date } = Astro.props
+const { title, coverImage, date, isDraft } = Astro.props
 ---
 <div class="mb-4 sm:mx-0 md:mb-8">
-  <HeroImage title={title} coverImage={coverImage} date={date} client:load />
+  <HeroImage
+    title={title}
+    coverImage={coverImage}
+    date={date}
+    isDraft={isDraft}
+    client:load
+  />
 </div>

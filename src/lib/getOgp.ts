@@ -28,7 +28,15 @@ const getOgpImageUrl = (mergedData: HasImageURL, encodedUri: string) => {
   return getImageUrl(imageUrl, encodedUri)
 }
 
-export const getOgp = async (url: string): Promise<OgpMeta> => {
+export type GetOgpOptions = {
+  persistCache?: boolean
+}
+
+export const getOgp = async (
+  url: string,
+  options: GetOgpOptions = {}
+): Promise<OgpMeta> => {
+  const { persistCache = true } = options
   const isAmazon = url.includes('https://www.amazon.co.jp/')
   const encodedUri = encodeURI(isAmazon ? getAmazonShortUrl(url) ?? url : url)
 
@@ -77,7 +85,9 @@ export const getOgp = async (url: string): Promise<OgpMeta> => {
     url: encodedUri
   }
 
-  await writeCache(ogpMeta)
+  if (persistCache) {
+    await writeCache(ogpMeta)
+  }
 
   return ogpMeta
 }

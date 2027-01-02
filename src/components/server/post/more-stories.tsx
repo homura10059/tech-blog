@@ -23,6 +23,8 @@ const MoreStories = ({ posts, postsOnly }: Props) => {
             date={post.date}
             slug={post.slug}
             excerpt={post.excerpt}
+            isDraft={post.isDraft}
+            previewUrl={post.previewUrl}
           />
         ))}
       </div>

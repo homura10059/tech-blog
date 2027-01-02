@@ -1,6 +1,6 @@
 ---
-import { differenceInYears, parseISO } from 'date-fns'
 import type { PostData } from '../../../domain/posts'
+import { getYearsSincePostDate } from '../../../lib/date'
 import Warning from '../banners/warning.astro'
 import Container from '../headless/container.astro'
 import PostBody from './post-body.astro'
@@ -11,14 +11,19 @@ interface Props {
   post: PostData
 }
 const { post } = Astro.props
-const diff = differenceInYears(new Date(), parseISO(post.date))
+const diff = getYearsSincePostDate(post.date)
 ---
 <article>
   <div>
-    <PostHeader title={post.title} coverImage={post.coverImage} date={post.date} />
+    <PostHeader
+      title={post.title}
+      coverImage={post.coverImage}
+      date={post.date}
+      isDraft={post.isDraft}
+    />
   </div>
   <Container>
-    {diff > 1 && (
+    {!post.isDraft && diff > 1 && (
       <Warning text={`この記事は最終更新日から${diff}年以上が経過しています。`} />
     )}
     <PostMetadata post={post} variant="mobile" />
