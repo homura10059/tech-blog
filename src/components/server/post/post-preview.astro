@@ -1,5 +1,5 @@
 ---
-import { format, parseISO } from 'date-fns'
+import { formatPostDate } from '../../../lib/date'
 import CoverImage from '../../client/image/cover-image'
 
 interface Props {
@@ -11,20 +11,30 @@ interface Props {
   date: string
   excerpt: string
   slug: string
+  isDraft?: boolean
+  previewUrl?: string
 }
-const { title, coverImage, date, excerpt, slug } = Astro.props
+const { title, coverImage, date, excerpt, slug, isDraft, previewUrl } =
+  Astro.props
+const href = previewUrl ?? `/posts/${slug}`
+const formattedDate = formatPostDate(date)
 ---
 <div>
   <div class="mb-5">
-    <CoverImage slug={slug} title={title} src={coverImage.url} client:load />
+    <CoverImage slug={slug} href={href} title={title} src={coverImage.url} client:load />
   </div>
-  <h3 class="mb-3 text-3xl leading-snug">
-    <a href={`/posts/${slug}`} class="hover:underline">
+  <h3 class="mb-3 flex flex-wrap items-center gap-2 text-3xl leading-snug">
+    {isDraft && (
+      <span class="rounded bg-amber-400 px-2 py-0.5 text-xs font-bold tracking-wide text-black">
+        DRAFT
+      </span>
+    )}
+    <a href={href} class="hover:underline">
       {title}
     </a>
   </h3>
   <div class="mb-4 text-lg">
-    <time datetime={date}>{format(parseISO(date), 'yyyy-MM-dd')}</time>
+    {date ? <time datetime={date}>{formattedDate}</time> : <span>{formattedDate}</span>}
   </div>
   <p class="text-lg leading-relaxed">{excerpt}</p>
 </div>

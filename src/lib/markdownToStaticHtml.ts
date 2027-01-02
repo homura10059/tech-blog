@@ -83,7 +83,15 @@ const buildOgpCard = (meta: {
 </div>`
 }
 
-export async function processHtmlEmbeds(html: string): Promise<string> {
+export type ProcessHtmlEmbedsOptions = {
+  persistOgpCache?: boolean
+}
+
+export async function processHtmlEmbeds(
+  html: string,
+  options: ProcessHtmlEmbedsOptions = {}
+): Promise<string> {
+  const { persistOgpCache = true } = options
   const dom = new JSDOM(html)
   const document = dom.window.document
 
@@ -102,7 +110,7 @@ export async function processHtmlEmbeds(html: string): Promise<string> {
       replacement = buildYoutubeEmbed(href)
     } else {
       try {
-        const meta = await getOgp(href)
+        const meta = await getOgp(href, { persistCache: persistOgpCache })
         replacement = buildOgpCard(meta)
       } catch {
         replacement = `<a href="${href}" target="_blank" rel="noopener noreferrer">${href}</a>`

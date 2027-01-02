@@ -5,11 +5,11 @@ import MoreStories from '../components/server/post/more-stories.astro'
 import MainVisual from '../components/client/image/main-visual'
 import Header from '../components/client/navigation/header'
 import Footer from '../components/server/layout/footer.astro'
-import { getAllPostData } from '../domain/posts'
+import { getAllPostDataWithDrafts } from '../domain/posts'
 import generatedRssFeed from '../lib/feed'
 
 await generatedRssFeed()
-const allPosts = await getAllPostData()
+const allPosts = await getAllPostDataWithDrafts()
 const heroPost = allPosts[0]
 const morePosts = allPosts.slice(1)
 ---
@@ -24,6 +24,8 @@ const morePosts = allPosts.slice(1)
       date={heroPost.date}
       slug={heroPost.slug}
       description={heroPost.excerpt}
+      isDraft={heroPost.isDraft}
+      previewUrl={heroPost.previewUrl}
     />
   )}
   {morePosts.length > 0 && (

@@ -10,19 +10,24 @@ interface Props {
   date: string
   description: string
   slug: string
+  isDraft?: boolean
+  previewUrl?: string
 }
-const { title, coverImage, date, description, slug } = Astro.props
+const { title, coverImage, date, description, slug, isDraft, previewUrl } =
+  Astro.props
+const href = previewUrl ?? `/posts/${slug}`
 ---
 <section class="p-2">
   <h2 class="m-2 text-5xl font-bold leading-tight tracking-tighter md:text-7xl">
     Latest Post
   </h2>
-  <a href={`/posts/${slug}`}>
+  <a href={href}>
     <HeroImage
       title={title}
       coverImage={coverImage}
       date={date}
       description={description}
+      isDraft={isDraft}
       client:load
     />
   </a>

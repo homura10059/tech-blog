@@ -62,6 +62,18 @@ test.each([
     src: '',
     width: 36,
     expected: ''
+  },
+  {
+    name: 'returns empty string for undefined',
+    src: undefined,
+    width: 36,
+    expected: ''
+  },
+  {
+    name: 'returns empty string for null',
+    src: null,
+    width: 36,
+    expected: ''
   }
 ])('getImgurUrl: $name', ({ src, width, expected }) => {
   expect(getImgurUrl(src, width)).toBe(expected)

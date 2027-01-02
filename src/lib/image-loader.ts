@@ -1,7 +1,11 @@
 /**
  * Returns the appropriate Imgur CDN URL for the given source and viewport width.
  */
-export const getImgurUrl = (src: string, width: number): string => {
+export const getImgurUrl = (
+  src: string | null | undefined,
+  width: number
+): string => {
+  if (!src) return ''
   let url: URL
   try {
     url = new URL(src)
